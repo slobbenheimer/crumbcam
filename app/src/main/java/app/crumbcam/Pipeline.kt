@@ -96,7 +96,7 @@ class Source(val tex: Int, val external: Boolean, val matrix: FloatArray, val w:
 class Pipeline {
     private val half: Boolean
     private val lensOes = Program(Shaders.lens(true)); private val lens2d = Program(Shaders.lens(false))
-    private val readout = Program(Shaders.READOUT); private val glow = Program(Shaders.GLOW); private val streak = Program(Shaders.STREAK)
+    private val readout = Program(Shaders.READOUT); private val glow = Program(Shaders.GLOW); private val lights = Program(Shaders.LIGHTS); private val streak = Program(Shaders.STREAK)
     private val sensor = Program(Shaders.SENSOR); private val develop = Program(Shaders.DEVELOP); private val finish = Program(Shaders.FINISH)
     private val dct = Program(Shaders.DCT); private val show = Program(Shaders.SHOW)
     private val ring = IntArray(1); private val ringFbo = IntArray(1)
@@ -104,7 +104,7 @@ class Pipeline {
     var w = 0; private set
     var h = 0; private set
     private var a: Target? = null; private var b: Target? = null; private var out: Target? = null; private var spare: Target? = null
-    private var g1: Target? = null; private var g2: Target? = null; private var col: Target? = null
+    private var g1: Target? = null; private var g2: Target? = null; private var spots: Target? = null; private var col: Target? = null
     private val stampTex = IntArray(1); private var stamp: Bitmap? = null
     private val vao = IntArray(1)
 
@@ -122,7 +122,7 @@ class Pipeline {
         glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_RGBA8, w, h, LAYERS); clampTex(GL_TEXTURE_2D_ARRAY, false)
         glGenFramebuffers(1, ringFbo, 0)
         a = Target(w, h, half); b = Target(w, h, half); out = Target(w, h, false); spare = Target(w, h, half)
-        g1 = Target(max(w / 6, 16), max(h / 6, 16), half); g2 = Target(g1!!.w, g1!!.h, half); col = Target(w, 1, half)
+        g1 = Target(max(w / 6, 16), max(h / 6, 16), half); g2 = Target(g1!!.w, g1!!.h, half); spots = Target(max(w / 4, 16), 160, half); col = Target(max(w / 4, 16), 160, half)
         forget()
     }
 
@@ -178,7 +178,10 @@ class Pipeline {
         }
         run(glow, g2, a) { b("uFirst", true); glUniform2f(loc("uDir"), 1f / g2.w, 0f) }
         run(glow, g1, g2) { b("uFirst", false); glUniform2f(loc("uDir"), 0f, 1f / g1.h) }
-        run(streak, col!!, a)
+        if (c[Knob.SMEAR] > 0f) {
+            run(lights, spots!!, a) { f("uAspect", h.toFloat() / w) }
+            run(streak, col!!, spots)
+        }
         // Slow, wandering auto white balance.
         val d = c[Knob.WB_DRIFT] * .16f
         val wander = sin(time * .7f) * .6f + sin(time * 1.9f + 1f) * .4f
@@ -247,7 +250,7 @@ class Pipeline {
 
     private fun free() {
         if (w == 0) return
-        listOf(a, b, out, spare, g1, g2, col).forEach { it?.free() }
+        listOf(a, b, out, spare, g1, g2, spots, col).forEach { it?.free() }
         glDeleteTextures(1, ring, 0); glDeleteFramebuffers(1, ringFbo, 0)
     }
 

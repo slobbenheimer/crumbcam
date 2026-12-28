@@ -80,13 +80,31 @@ void main() {
     o = vec4(s / w, 1.0);
 }"""
 
-    /** One pixel per column: how much each column overflows. CCDs leak this along the whole column. */
+    /**
+     * CCD smear, step one: find small, clipped lights. Real smear shows up as a thin line through a lamp or a glint.
+     * Broad bright areas such as windows and sky are left out, otherwise whole columns of the picture wash out.
+     */
+    val LIGHTS = HEAD + """
+uniform sampler2D uTex; uniform float uAspect;
+float hot(vec2 p) { return smoothstep(1.3, 2.2, lum(texture(uTex, p).rgb)); }
+void main() {
+    vec3 s = vec3(0.0); vec2 cell = 1.0 / uSize;
+    for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) {
+        vec2 p = uv + ((vec2(float(x), float(y)) + 0.5) / 4.0 - 0.5) * cell;
+        s += texture(uTex, p).rgb * hot(p);
+    }
+    float around = 0.0; vec2 reach = vec2(uAspect, 1.0) * 0.14;
+    for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) around += hot(uv + ((vec2(float(x), float(y)) + 0.5) / 8.0 - 0.5) * reach);
+    o = vec4(s / 16.0 * (1.0 - smoothstep(0.05, 0.12, around / 64.0)), 1.0);
+}"""
+
+    /** Step two: leak each light up and down its own column, strongest at the light and fading away from it. */
     val STREAK = HEAD + """
 uniform sampler2D uTex;
 void main() {
-    vec3 s = vec3(0.0);
-    for (int i = 0; i < 96; i++) { vec3 c = texture(uTex, vec2(uv.x, (float(i) + 0.5) / 96.0)).rgb; s += c * smoothstep(1.3, 2.2, lum(c)); }
-    o = vec4(s / 96.0, 1.0);
+    ivec2 p = ivec2(gl_FragCoord.xy); int n = int(uSize.y); vec3 s = vec3(0.0);
+    for (int y = 0; y < n; y++) s += texelFetch(uTex, ivec2(p.x, y), 0).rgb * exp(-abs(float(y - p.y)) / (uSize.y * 0.09));
+    o = vec4(min(s * 0.18, vec3(0.8)), 1.0);
 }"""
 
     /** Photons to numbers. rgb = each channel measured everywhere, a = the single value a mosaic sensor really gets. */
@@ -101,7 +119,7 @@ void main() {
         float film = vnoise(uv * vec2(3.0, 5.0) + 4.0, 5u);
         s = mix(s, texture(uGlow, uv + 0.02).rgb * 0.5 + s * 0.85 + 0.02, uSmudge * film * 0.6);
     }
-    s += texture(uStreak, vec2(uv.x, 0.5)).rgb * uSmear * 2.4;
+    if (uSmear > 0.0) s += texture(uStreak, uv).rgb * uSmear;
     if (uFlash > 0.0) s *= mix(vec3(1.25), vec3(0.22) + vec3(2.2, 2.25, 2.4) * exp(-r2 * 4.0), uFlash);
     s *= 1.0 - uVignette * 0.85 * smoothstep(0.1, 1.05, r2);
     s *= exp2(uExposure * 2.0) * uWb;

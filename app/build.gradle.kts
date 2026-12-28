@@ -11,8 +11,8 @@ android {
         applicationId = "app.crumbcam"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.0.1"
     }
     // Set these four variables to sign a real release. Without them the debug key is used, which is fine for sideloading.
     val store = System.getenv("CRUMB_KEYSTORE")
