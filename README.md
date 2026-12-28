@@ -1,13 +1,15 @@
 <p align="center"><img src="docs/banner.png" alt="Crumbcam: eleven terrible little cameras in one good app"></p>
 
 <p align="center">
-<a href="../../releases"><img src="https://img.shields.io/badge/Download-APK-2F6185?style=for-the-badge" alt="Download the APK"></a>
-<img src="https://img.shields.io/badge/Android-10%2B-1C3A2A?style=for-the-badge" alt="Android 10 or newer">
-<img src="https://img.shields.io/badge/Internet_access-none-6F4FBF?style=for-the-badge" alt="No internet access">
+<a href="https://crumbcam.retrominic.workers.dev"><img src="https://img.shields.io/badge/Try_it-in_your_browser-E3B12F?style=for-the-badge" alt="Try it in your browser"></a>
+<a href="../../releases"><img src="https://img.shields.io/badge/Android_10%2B-APK-2F6185?style=for-the-badge" alt="Download the APK for Android 10 or newer"></a>
+<img src="https://img.shields.io/badge/Uploads-none-6F4FBF?style=for-the-badge" alt="No uploads">
 <a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-C4281F?style=for-the-badge" alt="License: MITNC-1.0"></a>
 </p>
 
-Crumbcam is a free Android camera that takes pictures like the tiny, wonderful, awful cameras of 1996 to 2007. No ads, no account, no subscription, no shot limit. It has no internet permission, so your photos cannot go anywhere you did not send them.
+Crumbcam is a free camera that takes pictures like the tiny, wonderful, awful cameras of 1996 to 2007. No ads, no account, no subscription, no shot limit.
+
+**[Try it in your browser](https://crumbcam.retrominic.workers.dev)** on an iPhone, an Android phone or a laptop. Allow the camera and shoot. Or **[get the Android app](../../releases)**, which works fully offline and does more.
 
 <img src="docs/demo.gif" align="right" width="270" alt="The app changing color as different cameras are picked">
 
@@ -22,9 +24,27 @@ The whole screen is the camera's plastic body. The viewfinder runs the same simu
 - **All the trimmings.** Date stamp, frames, pixel stickers, timer, grid, tap to focus, five picture shapes.
 - **Straight to your gallery.** Everything lands in `DCIM/Crumbcam`, and imported photos keep their original date.
 
-**[Download the latest APK](../../releases)**, open it on your phone, and allow the install when Android asks.
+To install the app, **[download the latest APK](../../releases)**, open it on your phone, and allow the install when Android asks.
 
 <br clear="both">
+
+## Browser or app?
+
+| | Browser | Android app |
+|---|---|---|
+| All eleven cameras, live | Yes | Yes |
+| Photo, video, loop, strip, double | Yes | Yes |
+| Tune a camera and share it | Yes, as a link | Yes, as text |
+| Use a photo you already have | One at a time | Up to 50 at once |
+| Convert a video | No | Yes |
+| Burst, frames, stickers, redevelop later | No | Yes |
+| Saves to your gallery by itself | No, you tap Save | Yes |
+| Opens with no connection | No, but it keeps working once loaded | Yes |
+
+### Your pictures stay with you
+
+- **The app** has no internet permission, so Android itself stops it from sending anything.
+- **The website** is a handful of static files with no server code behind it. It sets no cookies, has no tracking, and carries [a rule](web/public/_headers) that makes your browser refuse data connections from the page. To check, load it, turn on airplane mode, and keep shooting.
 
 ## The cameras
 
@@ -45,7 +65,7 @@ Save the result and it joins your shelf. Share it and it becomes one line of tex
 crumb1|Moss|240|12|color|owl|noise=60,saturation=140,tint=50,jpeg=70
 ```
 
-Copy that, then open Settings and choose **Paste a recipe**.
+Copy that, then open Settings and choose **Paste a recipe**. In the browser, it is under **Tune**.
 
 The parts are: format, name, sensor lines, frames per second, color mode, body, and every slider that is not at zero, in percent.
 
@@ -59,7 +79,7 @@ There is no color filter laid over a photo. Every frame goes through the steps a
 |---|---|
 | **Lens** | Soft edges, barrel bend, color fringing |
 | **Readout** | Rows are read at different moments, so moving things lean. Interlacing and trails start here |
-| **Glow** | Bright areas spill over, and CCDs leak them down the whole column |
+| **Glow** | Bright areas spill over, and on tape and night cameras small lamps leak a thin streak up and down |
 | **Sensor** | Shot noise, dark noise, banding, mains flicker, hot pixels, drifting white balance |
 | **Develop** | The color mosaic is rebuilt the quick, wrong way: zipper edges and false color |
 | **Finish** | Over-sharpening, smeared color, tape damage, missing shades |
@@ -90,11 +110,19 @@ Where things live, all under [`app/src/main/java/app/crumbcam`](app/src/main/jav
 | [`Live.kt`](app/src/main/java/app/crumbcam/Live.kt) | Viewfinder, shutter and recording |
 | [`Movie.kt`](app/src/main/java/app/crumbcam/Movie.kt) | Video encoding and conversion |
 
+The website lives in [`web`](web) and needs no build tools. Its cameras and shaders are generated from the Kotlin files, so after changing either, run:
+
+```
+node web/generate.mjs
+```
+
+To host your own copy on Cloudflare, run `npx wrangler deploy` inside `web`.
+
 </details>
 
 ## Status
 
-Version 1.0 is an early build. It has been tested on an Android emulator, not yet on a range of real phones. If something breaks on yours, [open an issue](../../issues) with the phone model.
+This is an early build. The app has been tested on an Android emulator, and the website in Chrome and in WebKit, the engine behind Safari. Neither has been through a range of real phones yet. If something breaks on yours, [open an issue](../../issues) with the phone model.
 
 ## License
 

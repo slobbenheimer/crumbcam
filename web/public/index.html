@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: LicenseRef-MITNC-1.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Crumbcam: eleven terrible little cameras</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Take pictures like it is 2004, right in your browser. Free, no account, and nothing is uploaded.">
+<meta name="theme-color" content="#2F6185">
+<meta property="og:title" content="Crumbcam">
+<meta property="og:description" content="Eleven terrible little cameras. Try them in your browser. Nothing is uploaded.">
+<meta property="og:image" content="https://crumbcam.retrominic.workers.dev/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/barlow_medium.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="fonts/barlow_semibold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<main id="app">
+  <h1 class="hidden">Crumbcam</h1>
+  <div id="top" class="row">
+    <button id="flash" class="key"></button><button id="timer" class="key"></button><button id="shape" class="key"></button><button id="date" class="key"></button>
+  </div>
+  <div id="stage"><div id="frame">
+    <canvas id="view" role="img" aria-label="Viewfinder"></canvas>
+    <canvas id="held" hidden></canvas>
+    <div id="cover">
+      <h2 id="cover-title">Crumbcam needs the camera to take pictures.</h2>
+      <p id="cover-text">Everything happens on your device. Nothing is uploaded.</p>
+      <button id="allow" class="key on">Allow camera</button>
+      <button id="still" class="key">Use a photo instead</button>
+    </div>
+    <span id="tag" class="tag" hidden></span><span id="saving" class="tag" hidden>Saving</span>
+    <b id="count" aria-live="assertive"></b>
+  </div></div>
+  <div id="panel">
+    <div id="title"><div><p><b id="name"></b> <span id="year"></span></p><p id="blurb"></p></div><button id="tune" class="key"></button></div>
+    <div id="shelf" class="scroll" role="group" aria-label="Cameras"></div>
+    <div id="modes" class="scroll" role="group" aria-label="Mode"></div>
+    <div id="tuning" hidden><div id="groups" class="scroll"></div><div id="dials"></div></div>
+    <div id="shoot">
+      <button id="last" aria-label="Open your pictures"><span>Pictures</span></button>
+      <button id="shutter" aria-label="Take photo"><i></i></button>
+      <button id="flip">Selfie</button>
+    </div>
+    <div id="more" class="scroll">
+      <button id="import" class="key">Use a photo</button><button id="sound" class="key"></button><button id="private" class="key">Is it private?</button>
+      <a class="key" href="https://github.com/slobbenheimer/crumbcam/releases" rel="noreferrer">Android app</a><a class="key" href="https://github.com/slobbenheimer/crumbcam" rel="noreferrer">Source code</a>
+    </div>
+  </div>
+</main>
+<input id="file" type="file" accept="image/*" hidden>
+<p id="toast" role="status" hidden></p>
+<div id="white" hidden></div>
+
+<dialog id="viewer" aria-label="Your pictures">
+  <div class="row"><button class="key" data-close>Back</button><span id="where"></span><button id="delete" class="key">Delete</button></div>
+  <div id="picture"></div>
+  <p id="note"></p>
+  <div class="row"><button id="newer" class="key">Newer</button><button id="save" class="key on">Save</button><button id="older" class="key">Older</button></div>
+</dialog>
+
+<dialog id="about" class="card" aria-labelledby="about-title">
+  <h2 id="about-title">Your pictures stay with you</h2>
+  <p>The camera simulation runs on your own device. There is no upload, no account, no cookie and no tracking script.</p>
+  <p><b>Check it yourself:</b> once this page has loaded, turn on airplane mode. Everything still works.</p>
+  <p>The page also carries a rule that tells your browser to refuse any data connection it might try to open.</p>
+  <p>Pictures live in this tab until you save them. Closing the tab erases the rest. Like any website, the host (Cloudflare) can see that the page was visited.</p>
+  <div class="row"><button class="key on" data-close>Close</button></div>
+</dialog>
+
+<dialog id="paste" class="card" aria-labelledby="paste-title">
+  <h2 id="paste-title">Paste a recipe</h2>
+  <textarea id="recipe" rows="4" placeholder="crumb1|Moss|240|12|color|owl|noise=60" aria-label="Recipe" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
+  <div class="row"><button class="key" data-close>Cancel</button><button id="use-recipe" class="key on">Use it</button></div>
+</dialog>
+<noscript>Crumbcam needs JavaScript to run its cameras.</noscript>
+</body>
+</html>

@@ -7,3 +7,6 @@ local.properties
 .DS_Store
 .kotlin/
 *.apk
+
+node_modules/
+.wrangler/

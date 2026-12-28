@@ -1,0 +1,8 @@
+{
+  // Static files only: there is no server code that could receive a picture.
+  "name": "crumbcam",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "./public" }
+}
