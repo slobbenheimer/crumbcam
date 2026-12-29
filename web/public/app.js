@@ -10,7 +10,7 @@ const wide = matchMedia('(min-width: 900px)').matches
 const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 
 const s = {
-  cameras: [...CAMERAS], cam: CAMERAS[0], mode: 'photo', shape: SHAPES[matchMedia('(orientation: landscape)').matches ? 1 : 0], flash: false, timer: 0, date: false, sound: true,
+  cameras: [...CAMERAS], cam: CAMERAS[0], mode: 'photo', shape: SHAPES[matchMedia('(orientation: landscape)').matches ? 1 : 0], flash: false, timer: 0, date: false, sound: true, zoom: 1, crunchy: true,
   front: wide, tuning: false, group: 'Light', source: null, busy: false, counting: false, held: null, recorder: null, shots: [], at: 0,
 }
 
@@ -35,20 +35,20 @@ function tick(now) {
   if (!pipe || !s.source) return
   const live = s.source === 'camera'
   if (live && (video.readyState < 2 || !video.videoWidth)) return
-  const cam = s.cam, gap = 1000 / cam.fps, ready = now >= due - gap / 8
+  const cam = s.cam, lens = s.crunchy ? 1 : s.zoom, gap = 1000 / cam.fps, ready = now >= due - gap / 8
   const [w, h] = sizeFor(s.shape, cam.lines)
   try {
     pipe.size(w, h)
     if (live) {
-      if (video.currentTime !== lastFrame) { lastFrame = video.currentTime; pipe.upload(video, video.videoWidth, video.videoHeight, false); pipe.expose(cam) }
-      else if (!pipe.have) pipe.expose(cam)
-    } else if (ready || asks.length) pipe.expose(cam)
+      if (video.currentTime !== lastFrame) { lastFrame = video.currentTime; pipe.upload(video, video.videoWidth, video.videoHeight, false); pipe.expose(cam, lens) }
+      else if (!pipe.have) pipe.expose(cam, lens)
+    } else if (ready || asks.length) pipe.expose(cam, lens)
     if (!ready && !asks.length) return
     due = Math.max(due + gap, now - gap / 2)
     const ask = asks.shift()
     // The selfie view is mirrored, so its date stamp only goes on the saved picture.
     const stamp = s.date && (ask || !mirrored() || s.recorder) ? stampCanvas : null
-    pipe.develop(cam, { time: now / 1000 % 1000, flash: !!ask?.flash, stamp })
+    pipe.develop(cam, { time: now / 1000 % 1000, flash: !!ask?.flash, zoom: s.zoom / lens, stamp })
     pipe.show()
     ask?.done(pipe.picture())
   } catch (e) { console.error(e); s.source = null; cover('The picture stopped.', 'Reload the page to start again.', false) }
@@ -101,7 +101,7 @@ async function openPhoto(file) {
     // Pick the shape that crops the least.
     s.shape = SHAPES.reduce((a, b) => Math.abs(Math.log(b.w / b.h * c.height / c.width)) < Math.abs(Math.log(a.w / a.h * c.height / c.width)) ? b : a)
     if (s.mode === 'strip' || s.mode === 'video') s.mode = 'photo'
-    pipe.upload(c, c.width, c.height, true); pipe.forget(); s.source = 'photo'; $('cover').hidden = true; draw()
+    pipe.upload(c, c.width, c.height, true); pipe.forget(); s.source = 'photo'; s.zoom = 1; $('cover').hidden = true; draw()
   } catch { toast('That file did not open as a picture.') } finally { URL.revokeObjectURL(url) }
 }
 
@@ -262,13 +262,14 @@ function tag(t, live = false) {
 const key = (text, on, click) => { const b = document.createElement('button'); b.className = 'key' + (on ? ' on' : ''); b.textContent = text; if (on !== null) b.setAttribute('aria-pressed', on); b.onclick = click; return b }
 const original = () => s.cameras.find(c => c.id === s.cam.id)
 const tweaked = () => s.cam !== original()
-function pick(c) { s.cam = c; pipe?.forget(); hear?.node?.port.postMessage(c.knobs); draw(); $('shelf').querySelector('.on')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }) }
+function pick(c) { s.cam = c; pipe?.forget(); hear?.node?.port.postMessage(c.knobs); draw() }
 
 function shelf() {
   $('shelf').replaceChildren(...s.cameras.map(c => {
-    const b = document.createElement('button'), n = document.createElement('em'), tray = document.createElement('span')
-    b.className = 'cam'; b.dataset.id = c.id; b.setAttribute('aria-label', `${c.name}, ${c.blurb}`); tray.innerHTML = gadget(c.shell); n.textContent = c.name
-    b.append(tray, n); b.onclick = () => pick(c); return b
+    const make = (tag, text = '') => Object.assign(document.createElement(tag), { textContent: text }), b = make('button'), tray = make('span'), words = make('div')
+    b.className = 'cam'; b.dataset.id = c.id; tray.innerHTML = gadget(c.shell)
+    words.append(make('b', c.name), ' ', make('small', c.year), make('p', c.blurb)); b.append(tray, words)
+    b.onclick = () => { pick(c); $('picker').close() }; return b
   }))
 }
 
@@ -308,7 +309,7 @@ function readRecipe(text) {
 }
 
 const noPictures = $('last').firstElementChild
-function title() { $('name').textContent = s.cam.name; $('year').textContent = s.cam.year; $('blurb').textContent = tweaked() ? 'Changed from the original' : s.cam.blurb }
+function title() { $('name').textContent = s.cam.name; $('blurb').textContent = tweaked() ? 'Changed from the original' : '' }
 const label = (id, text) => { $(id).title = text; $(id).setAttribute('aria-label', text) }
 function set(id, on, text) { const e = $(id); e.classList.toggle('on', on); if (text) label(id, text); else e.setAttribute('aria-checked', on) }
 function draw() {
@@ -316,16 +317,16 @@ function draw() {
   css.setProperty('--body', p.body); css.setProperty('--ink', p.ink); css.setProperty('--accent', p.accent)
   const [r, g, b] = [1, 3, 5].map(i => parseInt(p.accent.slice(i, i + 2), 16) / 255); css.setProperty('--on-accent', r * .3 + g * .59 + b * .11 > .55 ? '#14181C' : '#fff')
   document.querySelector('meta[name=theme-color]').content = p.body
-  title()
+  title(); label('kit', `Camera: ${s.cam.name}. Choose another`); if ($('kit').dataset.shell !== s.cam.shell) { $('kit').dataset.shell = s.cam.shell; $('kit').innerHTML = gadget(s.cam.shell) }
   set('flash', s.flash, s.flash ? 'Flash on' : 'Flash off'); set('timer', !!s.timer, s.timer ? `Timer, ${s.timer} seconds` : 'Timer off'); set('tune', s.tuning, s.tuning ? 'Done tuning' : 'Tune this camera')
-  set('date', s.date); set('sound', s.sound)
+  set('date', s.date); set('sound', s.sound); set('crunchy', s.crunchy); showZoom()
   $('timer').lastElementChild.textContent = s.timer ? `${s.timer}s` : ''; $('shape').lastElementChild.textContent = `${s.shape.w}:${s.shape.h}`; label('shape', `Shape, ${s.shape.label}`)
   $('frame').style.setProperty('--r', s.shape.w / s.shape.h); $('frame').classList.toggle('mirror', mirrored()); $('frame').classList.toggle('off', !$('cover').hidden)
   $('held').hidden = !s.held; $('held').style.transform = mirrored() ? 'scaleX(-1)' : ''
   for (const e of $('shelf').children) { const on = e.dataset.id === s.cam.id; e.classList.toggle('on', on); e.setAttribute('aria-pressed', on); e.disabled = locked }
   $('modes').replaceChildren(...MODES.map(([id, label]) => { const k = key(label, s.mode === id, () => { s.mode = id; s.held = null; draw() }); k.disabled = locked || (s.source === 'photo' && ['video', 'strip'].includes(id)); return k }))
-  $('shelf').hidden = $('modes').hidden = s.tuning; $('tuning').hidden = !s.tuning
-  for (const id of ['burger', 'shape', 'tune', 'flip', 'last', 'timer', 'flash']) $(id).disabled = locked
+  $('modes').hidden = s.tuning; $('tuning').hidden = !s.tuning
+  for (const id of ['burger', 'kit', 'shape', 'tune', 'flip', 'last', 'timer', 'flash']) $(id).disabled = locked
   $('flip').classList.toggle('photo', s.source === 'photo'); label('flip', s.source === 'photo' ? 'Back to the camera' : s.front ? 'Switch to the back camera' : 'Switch to the selfie camera')
   $('shutter').disabled = !s.source; $('shutter').className = (s.mode === 'video' ? 'video' : '') + (rec ? ' live' : ''); $('shutter').setAttribute('aria-label', rec ? 'Stop recording' : s.mode === 'video' ? 'Start recording' : 'Take photo')
   const top = s.shots[0], img = $('last').querySelector('img')
@@ -333,6 +334,23 @@ function draw() {
   else if (img?.src !== top.thumb) { const i = new Image(); i.src = top.thumb; i.alt = ''; $('last').replaceChildren(i) }
   if (!rec && !s.busy) tag('')
 }
+
+// ---- zoom, by pinch, wheel, keys or the button ----
+function showZoom() { const t = `${s.zoom.toFixed(1).replace('.0', '')}×`; $('zoom').textContent = t; $('zoom').hidden = !s.source || !$('cover').hidden; label('zoom', `Zoom ${t}`) }
+function zoomTo(z) { if (!s.source) return; s.zoom = Math.min(8, Math.max(1, z)); showZoom() }
+const fingers = new Map()
+const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y) }
+$('frame').addEventListener('pointerdown', e => { if (e.pointerType === 'touch') fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }) })
+addEventListener('pointermove', e => {
+  if (!fingers.has(e.pointerId)) return
+  const was = fingers.size === 2 && spread(); fingers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+  if (was > 10) zoomTo(s.zoom * spread() / was)
+})
+for (const end of ['pointerup', 'pointercancel']) addEventListener(end, e => fingers.delete(e.pointerId))
+// A pinch on a trackpad arrives as a wheel with ctrl held, in smaller steps.
+$('frame').addEventListener('wheel', e => { if (s.source) { e.preventDefault(); zoomTo(s.zoom * Math.exp(-e.deltaY * (e.deltaMode ? 16 : 1) * (e.ctrlKey ? .01 : .002))) } }, { passive: false })
+$('zoom').onclick = () => zoomTo(s.zoom < 1.95 ? 2 : s.zoom < 3.95 ? 4 : s.zoom < 7.95 ? 8 : 1)
+$('crunchy').onclick = () => { s.crunchy = !s.crunchy; draw() }
 
 $('allow').onclick = openCamera
 $('still').onclick = $('import').onclick = () => $('file').click()
@@ -343,7 +361,7 @@ $('shape').onclick = () => { s.shape = SHAPES[(SHAPES.indexOf(s.shape) + 1) % SH
 $('date').onclick = () => { s.date = !s.date; stampCanvas = makeStamp(); draw() }
 $('sound').onclick = () => { s.sound = !s.sound; draw() }
 $('tune').onclick = () => { hush(); s.tuning = !s.tuning; draw(); if (s.tuning) { groups(); dials() } }
-$('flip').onclick = () => { if (s.source !== 'photo') s.front = !s.front; s.flash = false; s.held = null; openCamera() }
+$('flip').onclick = () => { if (s.source !== 'photo') s.front = !s.front; s.flash = false; s.held = null; s.zoom = 1; openCamera() }
 $('shutter').onclick = shutter
 $('last').onclick = () => { if (s.shots.length) { s.at = 0; showShot(); $('viewer').showModal() } else toast('Pictures you take show up here.') }
 $('newer').onclick = () => { s.at--; showShot() }
@@ -352,6 +370,8 @@ $('save').onclick = save
 $('delete').onclick = () => { const [x] = s.shots.splice(s.at, 1); URL.revokeObjectURL(x.url); s.at = Math.min(s.at, s.shots.length - 1); showShot(); draw() }
 $('viewer').addEventListener('close', () => $('picture').replaceChildren())
 $('private').onclick = () => $('about').showModal()
+$('kit').onclick = () => { $('picker').showModal(); const on = $('shelf').querySelector('.on'); on?.scrollIntoView({ block: 'nearest' }); on?.focus({ preventScroll: true }) }
+$('picker').addEventListener('click', e => { if (e.target === $('picker')) $('picker').close() })
 $('paste-open').onclick = () => $('paste').showModal()
 $('burger').onclick = () => {
   const m = $('menu'), at = $('burger').getBoundingClientRect(); m.showModal()
@@ -363,6 +383,7 @@ addEventListener('resize', () => $('menu').close())
 $('use-recipe').onclick = () => { if (readRecipe($('recipe').value)) { $('recipe').value = ''; $('paste').close() } else toastIn('That is not a Crumbcam recipe.') }
 function toastIn(t) { $('paste-title').textContent = t; setTimeout(() => { $('paste-title').textContent = 'Paste a recipe' }, 3000) }
 document.querySelectorAll('[data-close]').forEach(b => { b.onclick = () => b.closest('dialog').close() })
+addEventListener('keydown', e => { if (!e.ctrlKey && !e.metaKey && !e.target.closest('input, textarea, dialog') && ['+', '=', '-'].includes(e.key)) zoomTo(s.zoom * (e.key === '-' ? .8 : 1.25)) })
 addEventListener('keydown', e => { if (e.code === 'Space' && !e.target.closest('button, a, input, textarea, dialog')) { e.preventDefault(); shutter() } })
 addEventListener('beforeunload', e => { if (s.recorder || s.shots.some(x => !x.saved)) e.preventDefault() })
 addEventListener('hashchange', () => { if (location.hash) readRecipe(location.hash) })
@@ -374,6 +395,25 @@ matchMedia('(orientation: landscape)').addEventListener('change', e => {
   const to = (e.matches ? { tall: 'wide', phone: 'cinema' } : { wide: 'tall', cinema: 'phone' })[s.shape.id]
   if (to) { s.shape = SHAPES.find(x => x.id === to); s.held = null; draw() }
 })
+
+// ---- home screen and offline ----
+const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
+$('home-open').hidden = installed
+const device = iOS ? 'ios' : /Android/.test(navigator.userAgent) ? 'android' : 'desktop'
+document.querySelectorAll('#home section').forEach(x => { x.hidden = device !== 'desktop' && x.dataset.for !== device })
+if (device === 'desktop') $('home').querySelector('section').before($('home').querySelector('[data-for=desktop]'))
+let offer = null
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; $('home-add').hidden = false })
+addEventListener('appinstalled', () => { $('home-add').hidden = true; $('home-open').hidden = true; $('home').close() })
+$('home-add').onclick = async () => { const o = offer; offer = null; $('home-add').hidden = true; await o?.prompt() }
+$('home-open').onclick = () => $('home').showModal()
+const helper = navigator.serviceWorker
+if (helper) {
+  const first = !helper.controller
+  helper.ready.then(() => { $('home-ready').textContent = 'Ready: this copy already works offline.'; if (first && installed) toast('Crumbcam now works offline.') })
+  const keep = () => helper.register('sw.js', { updateViaCache: 'none' }).catch(() => {})
+  if (document.readyState === 'complete') keep(); else addEventListener('load', keep)
+}
 
 shelf(); draw()
 if (location.hash) readRecipe(location.hash)

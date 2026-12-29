@@ -9,7 +9,7 @@
 
 Crumbcam is a free camera that takes pictures like the tiny, wonderful, awful cameras of 1996 to 2007. No ads, no account, no subscription, no shot limit.
 
-**[Try it in your browser](https://crumbcam.retrominic.workers.dev)** on an iPhone, an Android phone or a laptop. Allow the camera and shoot. Or **[get the Android app](../../releases)**, which works fully offline and does more.
+**[Try it in your browser](https://crumbcam.retrominic.workers.dev)** on an iPhone, an Android phone or a laptop. Allow the camera and shoot. Or **[get the Android app](../../releases)**, which does more.
 
 <img src="docs/demo.gif" align="right" width="270" alt="The app changing color as different cameras are picked">
 
@@ -39,12 +39,22 @@ To install the app, **[download the latest APK](../../releases)**, open it on yo
 | Convert a video | No | Yes |
 | Burst, frames, stickers, redevelop later | No | Yes |
 | Saves to your gallery by itself | No, you tap Save | Yes |
-| Opens with no connection | No, but it keeps working once loaded | Yes |
+| Opens with no connection | Yes, after the first visit | Yes |
+
+### Put the browser version on your Home Screen
+
+It then opens full screen and works with no connection.
+
+- **iPhone or iPad:** open the site in Safari, tap **Share** (behind **•••** on some versions), then **Add to Home Screen**. Open it from the new icon once while online.
+- **Android:** open the site in Chrome, tap **⋮**, then **Add to Home screen**.
+- **Computer:** use the install icon in the address bar of Chrome or Edge, or **File > Add to Dock** in Safari on a Mac.
+
+Save your pictures before you close it, because unsaved ones are erased.
 
 ### Your pictures stay with you
 
 - **The app** has no internet permission, so Android itself stops it from sending anything.
-- **The website** is a handful of static files with no server code behind it. It sets no cookies, has no tracking, and carries [a rule](web/public/_headers) that makes your browser refuse data connections from the page. To check, load it, turn on airplane mode, and keep shooting.
+- **The website** is a handful of static files with no server code behind it. It sets no cookies, has no tracking, and carries [a rule](web/public/_headers) that makes your browser refuse data connections from the page. It keeps a copy of its own files on your device so it can open offline, and the helper that does this may only contact this website. To check, load it, turn on airplane mode, and keep shooting.
 
 ## The cameras
 
@@ -65,7 +75,7 @@ Save the result and it joins your shelf. Share it and it becomes one line of tex
 crumb1|Moss|240|12|color|owl|noise=60,saturation=140,tint=50,jpeg=70
 ```
 
-Copy that, then open Settings and choose **Paste a recipe**. In the browser, it is under **Tune**.
+Copy that, then open Settings and choose **Paste a recipe**. In the browser, it is in the menu.
 
 The parts are: format, name, sensor lines, frames per second, color mode, body, and every slider that is not at zero, in percent.
 

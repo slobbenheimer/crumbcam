@@ -39,16 +39,17 @@
       <button id="still" class="key">Use a photo instead</button>
     </div>
     <span id="tag" class="tag" hidden></span><span id="saving" class="tag" hidden>Saving</span>
+    <button id="zoom" hidden></button>
     <b id="count" aria-live="assertive"></b>
   </div></div>
   <div id="panel">
-    <div id="title"><div><p><b id="name"></b> <span id="year"></span></p><p id="blurb"></p></div><button id="tune" class="tool"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg></button></div>
-    <div id="shelf" class="scroll" role="group" aria-label="Cameras"></div>
     <div id="modes" class="scroll" role="group" aria-label="Mode"></div>
-    <div id="tuning" hidden><div id="groups" class="scroll"></div><div id="dials"></div></div>
+    <div id="tuning" hidden><p id="title"><b id="name"></b> <span id="blurb"></span></p><div id="groups" class="scroll"></div><div id="dials"></div></div>
     <div id="shoot">
       <button id="last" aria-label="Open your pictures" title="Your pictures"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.5"/><path d="m4 17 5-4 3.5 2.5L16 12l4.5 4"/></svg></button>
+      <button id="kit" aria-haspopup="dialog"></button>
       <button id="shutter" aria-label="Take photo"><i></i></button>
+      <button id="tune"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg></button>
       <button id="flip"><svg viewBox="0 0 24 24" aria-hidden="true" class="turn"><path d="M4.5 10.5A8 8 0 0 1 19 8M19.5 13.5A8 8 0 0 1 5 16"/><path d="M19.5 3.5V8H15M4.5 20.5V16H9"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" class="back"><path d="M4 8.5h3.5L9 6h6l1.5 2.5H20V18H4z"/><circle cx="12" cy="13" r="3"/></svg></button>
     </div>
   </div>
@@ -57,12 +58,19 @@
 <p id="toast" role="status" hidden></p>
 <div id="white" hidden></div>
 
+<dialog id="picker" aria-labelledby="picker-title">
+  <div class="row"><h2 id="picker-title">Cameras</h2><button class="tool" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div id="shelf" role="group" aria-label="Cameras"></div>
+</dialog>
+
 <dialog id="menu" aria-label="Menu">
   <button id="import"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.5"/><path d="m4 17 5-4 3.5 2.5L16 12l4.5 4"/></svg>Use a photo</button>
   <button id="date" role="switch"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/></svg>Date stamp<i></i></button>
   <button id="sound" role="switch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>Shutter sound<i></i></button>
+  <button id="crunchy" role="switch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M8 10.5h5M10.5 8v5"/></svg>Crunchy zoom<i></i></button>
   <button id="paste-open"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="16" rx="2.5"/><path d="M9 3h6v4H9zM9 12h6M9 16h4"/></svg>Paste a recipe</button>
   <hr>
+  <button id="home-open"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>Add to Home Screen</button>
   <button id="private"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>Is it private?</button>
   <a href="https://github.com/slobbenheimer/crumbcam/releases" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg>Android app</a>
   <a href="https://github.com/slobbenheimer/crumbcam" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>Source code</a>
@@ -75,11 +83,31 @@
   <div class="row"><button id="newer" class="key">Newer</button><button id="save" class="key on">Save</button><button id="older" class="key">Older</button></div>
 </dialog>
 
+<dialog id="home" class="card" aria-labelledby="home-title">
+  <h2 id="home-title">Add to Home Screen</h2>
+  <p>Crumbcam then opens full screen, without the browser bars, and works with no connection.</p>
+  <button id="home-add" class="key on" hidden>Add it now</button>
+  <section data-for="ios"><h3>iPhone or iPad</h3><ol>
+    <li>Open this page in Safari. It will not work inside Instagram or another app.</li>
+    <li>Tap <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7l4-4 4 4M8 10.5H5.5V20.5h13V10.5H16"/></svg> <b>Share</b>. If you cannot see it, tap <b>•••</b> first.</li>
+    <li>Scroll down, tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+    <li>Open Crumbcam from its new icon once while you are online. After that it works offline.</li></ol></section>
+  <section data-for="android"><h3>Android</h3><ol>
+    <li>Open this page in Chrome and tap <b>⋮</b>.</li>
+    <li>Tap <b>Add to Home screen</b>, then <b>Install</b>.</li></ol>
+    <p>Or get the <a href="https://github.com/slobbenheimer/crumbcam/releases" rel="noreferrer">Android app</a>, which does more.</p></section>
+  <section data-for="desktop"><h3>Computer</h3><p>In Chrome or Edge, click the install icon in the address bar. In Safari on a Mac, choose File, then <b>Add to Dock</b>.</p></section>
+  <p>Save your pictures before you close it. Unsaved ones are erased.</p>
+  <p id="home-ready" role="status"></p>
+  <div class="row"><button class="key" data-close>Close</button></div>
+</dialog>
+
 <dialog id="about" class="card" aria-labelledby="about-title">
   <h2 id="about-title">Your pictures stay with you</h2>
   <p>The camera simulation runs on your own device. There is no upload, no account, no cookie and no tracking script.</p>
   <p><b>Check it yourself:</b> once this page has loaded, turn on airplane mode. Everything still works.</p>
   <p>The page also carries a rule that tells your browser to refuse any data connection it might try to open.</p>
+  <p>Your device keeps a copy of Crumbcam's own files so it can open offline. The helper that does this may only contact this website.</p>
   <p>Pictures live in this tab until you save them. Closing the tab erases the rest. Like any website, the host (Cloudflare) can see that the page was visited.</p>
   <div class="row"><button class="key on" data-close>Close</button></div>
 </dialog>

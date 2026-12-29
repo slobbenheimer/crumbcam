@@ -93,15 +93,15 @@ export class Pipeline {
     this.srcW = w; this.srcH = h
   }
 
-  /** Exposes the loaded picture onto the sensor, cropped to fill it. */
-  expose(cam) {
+  /** Exposes the loaded picture onto the sensor, cropped to fill it. A lens above 1 crops closer, for clean zoom. */
+  expose(cam, lens = 1) {
     const gl = this.gl, { w, h } = this, p = this.programs.lens
     this.head = (this.head + 1) % LAYERS; this.have = Math.min(this.have + 1, LAYERS)
     gl.useProgram(p.id); p.tex('uTex', 0, this.srcTex)
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.ringFbo)
     gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, this.ring, 0, this.head)
     gl.viewport(0, 0, w, h)
-    const k = Math.min(this.srcW / w, this.srcH / h), x = w * k / this.srcW, y = -h * k / this.srcH
+    const k = Math.min(this.srcW / w, this.srcH / h) / lens, x = w * k / this.srcW, y = -h * k / this.srcH
     p.m('uM', [x, 0, 0, 0, 0, y, 0, 0, 0, 0, 1, 0, .5 - .5 * x, .5 - .5 * y, 0, 1])
     p.f('uSize', w, h); p.i('uClean', 0)
     p.f('uBlur', cam.knobs.blur); p.f('uDistort', cam.knobs.distort); p.f('uFringe', cam.knobs.fringe)
@@ -117,7 +117,7 @@ export class Pipeline {
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
 
-  develop(cam, { time, seed = Math.random() * 2 ** 32, flash = false, stamp = null }) {
+  develop(cam, { time, seed = Math.random() * 2 ** 32, flash = false, zoom = 1, stamp = null }) {
     const gl = this.gl, k = cam.knobs, { a, b, out, spare, g1, g2, spots, col } = this.t
     const tone = TONES.findIndex(t => t.id === cam.tone)
     this.run('readout', a, null, p => {
@@ -142,7 +142,7 @@ export class Pipeline {
     })
     const jpeg = k.jpeg > .01 && this.half
     this.run('finish', jpeg ? b : out, a, p => {
-      p.u('uSeed', seed); p.i('uTone', tone); p.f('uZoom', 1); p.f('uTime', time)
+      p.u('uSeed', seed); p.i('uTone', tone); p.f('uZoom', zoom); p.f('uTime', time)
       p.f('uSharpen', k.sharpen); p.f('uChroma', k.chroma); p.f('uLevels', k.levels); p.f('uInterlace', k.interlace); p.f('uTape', k.tape)
       this.placeStamp(p, stamp)
     })
