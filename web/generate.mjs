@@ -12,7 +12,7 @@ const block = (from, to) => { const i = cams.indexOf(from), j = cams.indexOf(to,
 
 const knobs = [...block('enum class Knob', '/** How the finished').matchAll(/^ {4}([A-Z_]+)\("([^"]+)", "([^"]+)"(?:, (-?[\d.]+)f, (-?[\d.]+)f)?\)/gm)]
   .map(m => ({ id: m[1].toLowerCase(), label: m[2], group: m[3], lo: num(m[4] ?? '0'), hi: num(m[5] ?? '1') }))
-need(knobs, 29, 'knobs')
+need(knobs, 35, 'knobs')
 const tones = [...block('enum class Tone', '/** A camera').matchAll(/([A-Z]+)\("([^"]+)"\)/g)].map(m => ({ id: m[1].toLowerCase(), label: m[2] }))
 need(tones, 4, 'tones')
 const shells = Object.fromEntries(need([...block('enum class Shell', 'private fun cam').matchAll(/([A-Z]+)\(0x(\w{6}), 0x(\w{6}), 0x(\w{6})\)/g)], 11, 'shells')

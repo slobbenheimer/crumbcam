@@ -74,7 +74,7 @@ class Live {
         val m = make(w * k, h * k, camera.fps)
         movieWin = egl!!.window(m.surface) ?: error("The video encoder gave no surface")
         movieStart = System.nanoTime(); movie = m
-        if (sound) mic = Mic(m, camera[Knob.MIC], movieStart)
+        if (sound) mic = Mic(m, camera, movieStart)
         started()
     }
 

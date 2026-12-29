@@ -141,6 +141,7 @@ async function shutter() {
   if (s.counting) { cancelled = true; return }
   if (skipMic) return skipMic()
   if (s.busy || !s.source) return
+  if (hush()) dials()
   s.busy = true; cancelled = false; stampCanvas = makeStamp(); draw()
   try {
     await countdown(s.timer)
@@ -167,11 +168,38 @@ async function shutter() {
   s.busy = false; $('saving').hidden = true; tag(''); draw()
 }
 
+const lofi = () => new AudioWorkletNode(audio, 'lofi', { numberOfOutputs: 1, outputChannelCount: [1], channelCount: 1, channelCountMode: 'explicit', processorOptions: { knobs: s.cam.knobs } })
+
+// "Hear it": records three seconds of the plain microphone, then loops them through the camera while the sliders move.
+const RAW = { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+let hear = null
+function hush() { const h = hear; hear = null; h?.end?.(); h?.mic?.getTracks().forEach(t => t.stop()); h?.from?.stop(); h?.node?.disconnect(); return !!h }
+async function hearIt() {
+  if (hush()) return dials()
+  const h = hear = { text: 'Allow the microphone' }, say = t => { h.text = t; if (hear === h) dials() }
+  say(h.text)
+  try {
+    if (!window.MediaRecorder || !await lofiReady) throw new Error('This browser cannot play the camera sound here. Videos still have it.')
+    const on = audio.resume(), got = await navigator.mediaDevices.getUserMedia({ audio: RAW })
+    if (hear !== h) return got.getTracks().forEach(t => t.stop())
+    h.mic = got; const rec = new MediaRecorder(got), chunks = []
+    rec.ondataavailable = e => chunks.push(e.data)
+    const over = new Promise(r => { rec.onstop = r }); rec.start()
+    for (let n = 3; n > 0 && hear === h; n--) { say(`Say something, ${n}`); await Promise.race([wait(1000), new Promise(r => { h.end = r })]) }
+    rec.stop(); await over; got.getTracks().forEach(t => t.stop())
+    if (hear !== h) return
+    const clip = await audio.decodeAudioData(await new Blob(chunks, { type: rec.mimeType }).arrayBuffer()); await Promise.race([on, wait(1500)])
+    if (hear !== h) return
+    h.node = lofi(); h.from = new AudioBufferSourceNode(audio, { buffer: clip, loop: true }); h.from.connect(h.node).connect(audio.destination); h.from.start()
+    say('Stop')
+  } catch (e) { if (hear !== h) return; hush(); dials(); toast(e.name === 'NotAllowedError' ? 'The browser blocked the microphone.' : e.name === 'NotFoundError' ? 'No microphone found.' : e.message || 'That did not work.') }
+}
+
 let mic = null, clock = 0, skipMic = null
 /** Asks for the microphone. A second tap on the shutter stops waiting for an answer. */
 async function askMic() {
   tag('Allow the microphone, or tap again for no sound')
-  const asked = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
+  const asked = navigator.mediaDevices.getUserMedia({ audio: RAW })
   let skipped = false
   asked.then(m => { if (skipped) m.getTracks().forEach(t => t.stop()) }, () => {})
   try { return await Promise.race([asked, new Promise((_, no) => { skipMic = () => { skipped = true; no(new Error('skipped')) } })]) } finally { skipMic = null; tag('') }
@@ -186,7 +214,7 @@ async function startVideo() {
     await Promise.race([audio.resume(), wait(1500)])
     if (audio.state !== 'running') throw new Error('no audio')
     const from = audio.createMediaStreamSource(mic), to = audio.createMediaStreamDestination()
-    if (await lofiReady) { node = new AudioWorkletNode(audio, 'lofi', { numberOfOutputs: 1, outputChannelCount: [1], channelCount: 1, channelCountMode: 'explicit', processorOptions: { amount: s.cam.knobs.mic } }); from.connect(node).connect(to) } else from.connect(to)
+    if (await lofiReady) { node = lofi(); from.connect(node).connect(to) } else from.connect(to)
     out.addTrack(to.stream.getAudioTracks()[0])
   } catch { mic?.getTracks().forEach(t => t.stop()); mic = null; toast('Recording without sound.') }
   const rec = new MediaRecorder(out, { mimeType: type, videoBitsPerSecond: 6e6 }), thumb = enlarge(await grab(), .5)
@@ -234,7 +262,7 @@ function tag(t, live = false) {
 const key = (text, on, click) => { const b = document.createElement('button'); b.className = 'key' + (on ? ' on' : ''); b.textContent = text; if (on !== null) b.setAttribute('aria-pressed', on); b.onclick = click; return b }
 const original = () => s.cameras.find(c => c.id === s.cam.id)
 const tweaked = () => s.cam !== original()
-function pick(c) { s.cam = c; pipe?.forget(); draw(); $('shelf').querySelector('.on')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }) }
+function pick(c) { s.cam = c; pipe?.forget(); hear?.node?.port.postMessage(c.knobs); draw(); $('shelf').querySelector('.on')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }) }
 
 function shelf() {
   $('shelf').replaceChildren(...s.cameras.map(c => {
@@ -252,13 +280,14 @@ function dial(label, v, lo, hi, step, shown, change) {
 }
 function groups() {
   const names = [...new Set(KNOBS.map(k => k.group)), 'Body']
-  $('groups').replaceChildren(...names.map(g => key(g, g === s.group, () => { s.group = g; groups(); dials() })),
+  $('groups').replaceChildren(...names.map(g => key(g, g === s.group, () => { if (g !== 'Sound') hush(); s.group = g; groups(); dials() })),
     ...(tweaked() ? [key('Reset', null, () => { pick(original()); dials() })] : []),
     key('Copy recipe link', null, copyRecipe), key('Paste recipe', null, () => $('paste').showModal()))
 }
 function dials() {
-  const tweak = o => { s.cam = { ...s.cam, ...o } }
-  if (s.group !== 'Body') return $('dials').replaceChildren(...KNOBS.filter(k => k.group === s.group).map(k =>
+  const tweak = o => { s.cam = { ...s.cam, ...o }; hear?.node?.port.postMessage(s.cam.knobs) }, more = []
+  if (s.group === 'Sound') { const b = key(hear?.text ?? 'Hear it', !!hear, hearIt), n = document.createElement('p'); b.id = 'hear'; n.textContent = 'Videos use this sound.'; const row = document.createElement('div'); row.className = 'hear'; row.append(b, n); more.push(row) }
+  if (s.group !== 'Body') return $('dials').replaceChildren(...more, ...KNOBS.filter(k => k.group === s.group).map(k =>
     dial(k.label, s.cam.knobs[k.id], k.lo, k.hi, .01, v => Math.round(v * 100), v => tweak({ knobs: { ...s.cam.knobs, [k.id]: v } }))))
   const tones = document.createElement('div'); tones.className = 'scroll'
   tones.append(...TONES.map(t => key(t.label, s.cam.tone === t.id, () => { tweak({ tone: t.id }); draw(); dials() })))
@@ -278,27 +307,29 @@ function readRecipe(text) {
   s.cameras.unshift(c); shelf(); pick(c); if (s.tuning) dials(); return true
 }
 
+const noPictures = $('last').firstElementChild
 function title() { $('name').textContent = s.cam.name; $('year').textContent = s.cam.year; $('blurb').textContent = tweaked() ? 'Changed from the original' : s.cam.blurb }
-function set(id, text, on) { $(id).textContent = text; $(id).classList.toggle('on', on); $(id).setAttribute('aria-pressed', on) }
+const label = (id, text) => { $(id).title = text; $(id).setAttribute('aria-label', text) }
+function set(id, on, text) { const e = $(id); e.classList.toggle('on', on); if (text) label(id, text); else e.setAttribute('aria-checked', on) }
 function draw() {
   const p = SHELLS[s.cam.shell], css = document.documentElement.style, rec = !!s.recorder, locked = rec || s.busy
   css.setProperty('--body', p.body); css.setProperty('--ink', p.ink); css.setProperty('--accent', p.accent)
   const [r, g, b] = [1, 3, 5].map(i => parseInt(p.accent.slice(i, i + 2), 16) / 255); css.setProperty('--on-accent', r * .3 + g * .59 + b * .11 > .55 ? '#14181C' : '#fff')
   document.querySelector('meta[name=theme-color]').content = p.body
   title()
-  set('flash', s.flash ? 'Flash on' : 'Flash off', s.flash); set('timer', s.timer ? `${s.timer} sec` : 'No timer', !!s.timer)
-  set('date', s.date ? 'Date on' : 'No date', s.date); set('sound', s.sound ? 'Sound on' : 'Sound off', s.sound); set('tune', s.tuning ? 'Done' : 'Tune', s.tuning)
-  $('shape').textContent = s.shape.label
+  set('flash', s.flash, s.flash ? 'Flash on' : 'Flash off'); set('timer', !!s.timer, s.timer ? `Timer, ${s.timer} seconds` : 'Timer off'); set('tune', s.tuning, s.tuning ? 'Done tuning' : 'Tune this camera')
+  set('date', s.date); set('sound', s.sound)
+  $('timer').lastElementChild.textContent = s.timer ? `${s.timer}s` : ''; $('shape').lastElementChild.textContent = `${s.shape.w}:${s.shape.h}`; label('shape', `Shape, ${s.shape.label}`)
   $('frame').style.setProperty('--r', s.shape.w / s.shape.h); $('frame').classList.toggle('mirror', mirrored()); $('frame').classList.toggle('off', !$('cover').hidden)
   $('held').hidden = !s.held; $('held').style.transform = mirrored() ? 'scaleX(-1)' : ''
   for (const e of $('shelf').children) { const on = e.dataset.id === s.cam.id; e.classList.toggle('on', on); e.setAttribute('aria-pressed', on); e.disabled = locked }
   $('modes').replaceChildren(...MODES.map(([id, label]) => { const k = key(label, s.mode === id, () => { s.mode = id; s.held = null; draw() }); k.disabled = locked || (s.source === 'photo' && ['video', 'strip'].includes(id)); return k }))
   $('shelf').hidden = $('modes').hidden = s.tuning; $('tuning').hidden = !s.tuning
-  for (const id of ['shape', 'tune', 'flip', 'last', 'import', 'date', 'timer', 'flash']) $(id).disabled = locked
-  $('flip').textContent = s.source === 'photo' ? 'Camera' : s.front ? 'Back' : 'Selfie'
+  for (const id of ['burger', 'shape', 'tune', 'flip', 'last', 'timer', 'flash']) $(id).disabled = locked
+  $('flip').classList.toggle('photo', s.source === 'photo'); label('flip', s.source === 'photo' ? 'Back to the camera' : s.front ? 'Switch to the back camera' : 'Switch to the selfie camera')
   $('shutter').disabled = !s.source; $('shutter').className = (s.mode === 'video' ? 'video' : '') + (rec ? ' live' : ''); $('shutter').setAttribute('aria-label', rec ? 'Stop recording' : s.mode === 'video' ? 'Start recording' : 'Take photo')
   const top = s.shots[0], img = $('last').querySelector('img')
-  if (!top) $('last').innerHTML = '<span>Pictures</span>'
+  if (!top) $('last').replaceChildren(noPictures)
   else if (img?.src !== top.thumb) { const i = new Image(); i.src = top.thumb; i.alt = ''; $('last').replaceChildren(i) }
   if (!rec && !s.busy) tag('')
 }
@@ -311,7 +342,7 @@ $('timer').onclick = () => { s.timer = { 0: 3, 3: 10, 10: 0 }[s.timer]; draw() }
 $('shape').onclick = () => { s.shape = SHAPES[(SHAPES.indexOf(s.shape) + 1) % SHAPES.length]; s.held = null; draw() }
 $('date').onclick = () => { s.date = !s.date; stampCanvas = makeStamp(); draw() }
 $('sound').onclick = () => { s.sound = !s.sound; draw() }
-$('tune').onclick = () => { s.tuning = !s.tuning; draw(); if (s.tuning) { groups(); dials() } }
+$('tune').onclick = () => { hush(); s.tuning = !s.tuning; draw(); if (s.tuning) { groups(); dials() } }
 $('flip').onclick = () => { if (s.source !== 'photo') s.front = !s.front; s.flash = false; s.held = null; openCamera() }
 $('shutter').onclick = shutter
 $('last').onclick = () => { if (s.shots.length) { s.at = 0; showShot(); $('viewer').showModal() } else toast('Pictures you take show up here.') }
@@ -321,13 +352,21 @@ $('save').onclick = save
 $('delete').onclick = () => { const [x] = s.shots.splice(s.at, 1); URL.revokeObjectURL(x.url); s.at = Math.min(s.at, s.shots.length - 1); showShot(); draw() }
 $('viewer').addEventListener('close', () => $('picture').replaceChildren())
 $('private').onclick = () => $('about').showModal()
+$('paste-open').onclick = () => $('paste').showModal()
+$('burger').onclick = () => {
+  const m = $('menu'), at = $('burger').getBoundingClientRect(); m.showModal()
+  m.style.left = `${Math.max(8, Math.min(at.left, innerWidth - m.offsetWidth - 8))}px`; m.style.top = `${Math.max(8, Math.min(at.bottom + 6, innerHeight - m.offsetHeight - 8))}px`
+}
+// Switches stay open so the change can be seen. Everything else, and a tap outside, closes the menu.
+$('menu').addEventListener('click', e => { if (e.target === $('menu') || e.target.closest('button:not([role=switch]), a')) $('menu').close() })
+addEventListener('resize', () => $('menu').close())
 $('use-recipe').onclick = () => { if (readRecipe($('recipe').value)) { $('recipe').value = ''; $('paste').close() } else toastIn('That is not a Crumbcam recipe.') }
 function toastIn(t) { $('paste-title').textContent = t; setTimeout(() => { $('paste-title').textContent = 'Paste a recipe' }, 3000) }
 document.querySelectorAll('[data-close]').forEach(b => { b.onclick = () => b.closest('dialog').close() })
 addEventListener('keydown', e => { if (e.code === 'Space' && !e.target.closest('button, a, input, textarea, dialog')) { e.preventDefault(); shutter() } })
 addEventListener('beforeunload', e => { if (s.recorder || s.shots.some(x => !x.saved)) e.preventDefault() })
 addEventListener('hashchange', () => { if (location.hash) readRecipe(location.hash) })
-document.addEventListener('visibilitychange', () => { if (!document.hidden && s.source === 'camera') { if (stream?.getVideoTracks()[0]?.readyState === 'ended') openCamera(); else video.play().catch(() => {}) } })
+document.addEventListener('visibilitychange', () => { if (document.hidden && hear?.from) { hush(); dials() } if (!document.hidden && s.source === 'camera') { if (stream?.getVideoTracks()[0]?.readyState === 'ended') openCamera(); else video.play().catch(() => {}) } })
 
 // Turning the phone turns the picture too.
 matchMedia('(orientation: landscape)').addEventListener('change', e => {

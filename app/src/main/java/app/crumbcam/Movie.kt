@@ -132,9 +132,9 @@ class MovieWriter(fd: FileDescriptor, val w: Int, val h: Int, fps: Int, private 
 }
 
 /** Records the microphone through the bad-microphone filter. */
-class Mic(private val out: MovieWriter, amount: Float, private val startNs: Long) {
+class Mic(private val out: MovieWriter, camera: Camera, private val startNs: Long) {
     @Volatile private var on = true
-    private val fx = LoFi(RATE, amount)
+    private val fx = LoFi(RATE, camera)
 
     @SuppressLint("MissingPermission")
     private val thread = Thread({
@@ -232,7 +232,7 @@ class Transcoder(private val ctx: Context) {
         val d = MediaCodec.createDecoderByType(f.getString(MediaFormat.KEY_MIME)!!)
         try {
             d.configure(f, null, null, 0); d.start()
-            val info = MediaCodec.BufferInfo(); val fx = LoFi(rate, c[Knob.MIC]); var fed = false
+            val info = MediaCodec.BufferInfo(); val fx = LoFi(rate, c); var fed = false
             var channels = f.getInteger(MediaFormat.KEY_CHANNEL_COUNT); var float = false
             while (!cancelled) {
                 if (!fed) d.dequeueInputBuffer(2000).let { i ->

@@ -23,7 +23,11 @@
 <main id="app">
   <h1 class="hidden">Crumbcam</h1>
   <div id="top" class="row">
-    <button id="flash" class="key"></button><button id="timer" class="key"></button><button id="shape" class="key"></button><button id="date" class="key"></button>
+    <button id="burger" class="tool" aria-label="Menu" title="Menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <span class="gap"></span>
+    <button id="flash" class="tool"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 5.5 13.5H12L11 21l7.5-10.5H12z"/><path class="slash" d="M4 4l16 16"/></svg></button>
+    <button id="timer" class="tool"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4M9.5 3h5"/></svg><b></b></button>
+    <button id="shape" class="tool"><b></b></button>
   </div>
   <div id="stage"><div id="frame">
     <canvas id="view" role="img" aria-label="Viewfinder"></canvas>
@@ -38,24 +42,31 @@
     <b id="count" aria-live="assertive"></b>
   </div></div>
   <div id="panel">
-    <div id="title"><div><p><b id="name"></b> <span id="year"></span></p><p id="blurb"></p></div><button id="tune" class="key"></button></div>
+    <div id="title"><div><p><b id="name"></b> <span id="year"></span></p><p id="blurb"></p></div><button id="tune" class="tool"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg></button></div>
     <div id="shelf" class="scroll" role="group" aria-label="Cameras"></div>
     <div id="modes" class="scroll" role="group" aria-label="Mode"></div>
     <div id="tuning" hidden><div id="groups" class="scroll"></div><div id="dials"></div></div>
     <div id="shoot">
-      <button id="last" aria-label="Open your pictures"><span>Pictures</span></button>
+      <button id="last" aria-label="Open your pictures" title="Your pictures"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.5"/><path d="m4 17 5-4 3.5 2.5L16 12l4.5 4"/></svg></button>
       <button id="shutter" aria-label="Take photo"><i></i></button>
-      <button id="flip">Selfie</button>
-    </div>
-    <div id="more" class="scroll">
-      <button id="import" class="key">Use a photo</button><button id="sound" class="key"></button><button id="private" class="key">Is it private?</button>
-      <a class="key" href="https://github.com/slobbenheimer/crumbcam/releases" rel="noreferrer">Android app</a><a class="key" href="https://github.com/slobbenheimer/crumbcam" rel="noreferrer">Source code</a>
+      <button id="flip"><svg viewBox="0 0 24 24" aria-hidden="true" class="turn"><path d="M4.5 10.5A8 8 0 0 1 19 8M19.5 13.5A8 8 0 0 1 5 16"/><path d="M19.5 3.5V8H15M4.5 20.5V16H9"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" class="back"><path d="M4 8.5h3.5L9 6h6l1.5 2.5H20V18H4z"/><circle cx="12" cy="13" r="3"/></svg></button>
     </div>
   </div>
 </main>
 <input id="file" type="file" accept="image/*" hidden>
 <p id="toast" role="status" hidden></p>
 <div id="white" hidden></div>
+
+<dialog id="menu" aria-label="Menu">
+  <button id="import"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.5"/><path d="m4 17 5-4 3.5 2.5L16 12l4.5 4"/></svg>Use a photo</button>
+  <button id="date" role="switch"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/></svg>Date stamp<i></i></button>
+  <button id="sound" role="switch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>Shutter sound<i></i></button>
+  <button id="paste-open"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="16" rx="2.5"/><path d="M9 3h6v4H9zM9 12h6M9 16h4"/></svg>Paste a recipe</button>
+  <hr>
+  <button id="private"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>Is it private?</button>
+  <a href="https://github.com/slobbenheimer/crumbcam/releases" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg>Android app</a>
+  <a href="https://github.com/slobbenheimer/crumbcam" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>Source code</a>
+</dialog>
 
 <dialog id="viewer" aria-label="Your pictures">
   <div class="row"><button class="key" data-close>Back</button><span id="where"></span><button id="delete" class="key">Delete</button></div>

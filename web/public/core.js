@@ -200,7 +200,49 @@ export const KNOBS = [
  {
   "id": "mic",
   "label": "Bad microphone",
-  "group": "Tape",
+  "group": "Sound",
+  "lo": 0,
+  "hi": 1
+ },
+ {
+  "id": "pitch",
+  "label": "Voice pitch",
+  "group": "Sound",
+  "lo": -1,
+  "hi": 1
+ },
+ {
+  "id": "wobble",
+  "label": "Tape wobble",
+  "group": "Sound",
+  "lo": 0,
+  "hi": 1
+ },
+ {
+  "id": "crunch",
+  "label": "Crunch",
+  "group": "Sound",
+  "lo": 0,
+  "hi": 1
+ },
+ {
+  "id": "hiss",
+  "label": "Hiss",
+  "group": "Sound",
+  "lo": 0,
+  "hi": 1
+ },
+ {
+  "id": "hum",
+  "label": "Mains hum",
+  "group": "Sound",
+  "lo": 0,
+  "hi": 1
+ },
+ {
+  "id": "dropout",
+  "label": "Dropouts",
+  "group": "Sound",
   "lo": 0,
   "hi": 1
  }
@@ -303,7 +345,13 @@ export const CAMERAS = [
    "levels": 0,
    "interlace": 0,
    "tape": 0,
-   "mic": 0.7
+   "mic": 0.7,
+   "pitch": 0,
+   "wobble": 0,
+   "crunch": 0.15,
+   "hiss": 0,
+   "hum": 0,
+   "dropout": 0
   }
  },
  {
@@ -344,7 +392,13 @@ export const CAMERAS = [
    "levels": 0.45,
    "interlace": 0,
    "tape": 0,
-   "mic": 0.95
+   "mic": 0.95,
+   "pitch": 0,
+   "wobble": 0,
+   "crunch": 0.45,
+   "hiss": 0.2,
+   "hum": 0,
+   "dropout": 0
   }
  },
  {
@@ -385,7 +439,13 @@ export const CAMERAS = [
    "levels": 0,
    "interlace": 0,
    "tape": 0,
-   "mic": 0.5
+   "mic": 0.5,
+   "pitch": 0,
+   "wobble": 0,
+   "crunch": 0,
+   "hiss": 0,
+   "hum": 0,
+   "dropout": 0
   }
  },
  {
@@ -426,7 +486,13 @@ export const CAMERAS = [
    "levels": 0,
    "interlace": 0,
    "tape": 0,
-   "mic": 0.4
+   "mic": 0.4,
+   "pitch": 0,
+   "wobble": 0,
+   "crunch": 0,
+   "hiss": 0,
+   "hum": 0,
+   "dropout": 0
   }
  },
  {
@@ -467,7 +533,13 @@ export const CAMERAS = [
    "levels": 0,
    "interlace": 0,
    "tape": 0,
-   "mic": 0.45
+   "mic": 0.45,
+   "pitch": 0,
+   "wobble": 0,
+   "crunch": 0,
+   "hiss": 0,
+   "hum": 0,
+   "dropout": 0
   }
  },
  {
@@ -508,7 +580,13 @@ export const CAMERAS = [
    "levels": 0.2,
    "interlace": 0,
    "tape": 0,
-   "mic": 0.9
+   "mic": 0.9,
+   "pitch": 0,
+   "wobble": 0,
+   "crunch": 0.5,
+   "hiss": 0.4,
+   "hum": 0,
+   "dropout": 0
   }
  },
  {
@@ -549,7 +627,13 @@ export const CAMERAS = [
    "levels": 0,
    "interlace": 0,
    "tape": 0,
-   "mic": 0.85
+   "mic": 0.85,
+   "pitch": 0,
+   "wobble": 0,
+   "crunch": 0,
+   "hiss": 0.25,
+   "hum": 0.3,
+   "dropout": 0
   }
  },
  {
@@ -590,7 +674,13 @@ export const CAMERAS = [
    "levels": 0,
    "interlace": 0.8,
    "tape": 0.55,
-   "mic": 0.55
+   "mic": 0.55,
+   "pitch": 0,
+   "wobble": 0.4,
+   "crunch": 0,
+   "hiss": 0.45,
+   "hum": 0,
+   "dropout": 0.25
   }
  },
  {
@@ -631,7 +721,13 @@ export const CAMERAS = [
    "levels": 0,
    "interlace": 0.5,
    "tape": 0.15,
-   "mic": 0.7
+   "mic": 0.7,
+   "pitch": 0,
+   "wobble": 0.15,
+   "crunch": 0,
+   "hiss": 0.4,
+   "hum": 0,
+   "dropout": 0
   }
  },
  {
@@ -672,7 +768,13 @@ export const CAMERAS = [
    "levels": 0,
    "interlace": 0.4,
    "tape": 0.25,
-   "mic": 1
+   "mic": 1,
+   "pitch": 0,
+   "wobble": 0,
+   "crunch": 0,
+   "hiss": 0.3,
+   "hum": 0.55,
+   "dropout": 0.2
   }
  },
  {
@@ -713,7 +815,13 @@ export const CAMERAS = [
    "levels": 0,
    "interlace": 0,
    "tape": 0,
-   "mic": 1
+   "mic": 1,
+   "pitch": 0,
+   "wobble": 0,
+   "crunch": 0.7,
+   "hiss": 0,
+   "hum": 0,
+   "dropout": 0
   }
  }
 ]

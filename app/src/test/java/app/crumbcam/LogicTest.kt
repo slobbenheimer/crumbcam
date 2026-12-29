@@ -47,10 +47,35 @@ class LogicTest {
     @Test fun badMicKillsHighsAndKeepsSpeechBand() {
         fun rms(hz: Int): Double {
             val s = ShortArray(44100) { (sin(2 * PI * hz * it / 44100) * 8000).toInt().toShort() }
-            LoFi(44100, 1f).process(s)
+            LoFi(44100, sound(Knob.MIC to 1f)).process(s)
             return sqrt(s.drop(4000).sumOf { it.toDouble() * it } / 40100)
         }
         assertTrue(rms(1000) > rms(12000) * 8)
         assertTrue(rms(1000) > rms(40) * 4)
+    }
+
+    private fun sound(vararg k: Pair<Knob, Float>) = Camera("t", "T", "", "", 480, 30, Tone.COLOR, Shell.TAPE, Knob.entries.map { e -> k.toMap()[e] ?: 0f })
+    private fun play(c: Camera, hz: Int = 440, loud: Int = 8000) = ShortArray(88200) { (sin(2 * PI * hz * it / 44100) * loud).toInt().toShort() }.also { LoFi(44100, c).process(it) }
+    private fun rms(s: List<Short>) = sqrt(s.sumOf { it.toDouble() * it } / s.size)
+    /** How much of [hz] is in the sound. */
+    private fun tone(s: ShortArray, hz: Double): Double {
+        var x = 0.0; var y = 0.0
+        for (i in 8000 until s.size) { x += s[i] * cos(2 * PI * hz * i / 44100); y += s[i] * sin(2 * PI * hz * i / 44100) }
+        return hypot(x, y) * 2 / (s.size - 8000)
+    }
+
+    @Test fun soundKnobsDoWhatTheySay() {
+        val plain = play(sound())
+        assertArrayEquals(ShortArray(88200) { (sin(2 * PI * 440 * it / 44100) * 8000).toInt().toShort() }, plain)
+        // Fading between two reading heads smears a steady tone, so look at the strongest pitch near the target.
+        fun peak(s: ShortArray) = (200..900).maxBy { tone(s, it.toDouble()) }
+        assertEquals(440 * 2.0.pow(8 / 12.0), peak(play(sound(Knob.PITCH to 1f))).toDouble(), 25.0)
+        assertEquals(440 / 2.0.pow(8 / 12.0), peak(play(sound(Knob.PITCH to -1f))).toDouble(), 25.0)
+        assertTrue(tone(play(sound(Knob.WOBBLE to 1f)), 440.0) < tone(plain, 440.0) * .5)
+        assertTrue(tone(play(sound(Knob.CRUNCH to 1f)), 1320.0) > 20 * (tone(plain, 1320.0) + 1))
+        assertTrue(tone(play(sound(Knob.HUM to 1f), loud = 0), 150.0) > 500)
+        assertTrue(rms(play(sound(Knob.HISS to 1f), loud = 0).toList()) in 500.0..3000.0)
+        val holes = play(sound(Knob.DROPOUT to 1f)).toList().chunked(441).map(::rms)
+        assertTrue(holes.min() < rms(plain.toList()) * .2 && holes.max() > rms(plain.toList()) * .9)
     }
 }

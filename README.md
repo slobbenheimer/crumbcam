@@ -85,7 +85,7 @@ There is no color filter laid over a photo. Every frame goes through the steps a
 | **Finish** | Over-sharpening, smeared color, tape damage, missing shades |
 | **JPEG** | A real 8×8 DCT with quantization, blocks and all |
 
-Sound suffers too: a narrow band, 8 kHz, and a nervous automatic volume.
+Sound suffers too: a narrow band, 8 kHz, and a nervous automatic volume. The Sound sliders add pitch, tape wobble, crunch, hiss, mains hum and dropouts.
 
 <details>
 <summary><b>Build it yourself</b></summary>
